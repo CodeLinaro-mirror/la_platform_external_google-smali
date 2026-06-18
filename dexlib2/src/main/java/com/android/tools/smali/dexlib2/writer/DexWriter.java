@@ -111,7 +111,7 @@ import com.android.tools.smali.dexlib2.writer.io.DeferredOutputStreamFactory;
 import com.android.tools.smali.dexlib2.writer.io.DexDataStore;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDeferredOutputStream;
 import com.android.tools.smali.dexlib2.writer.util.TryListBuilder;
-import com.android.tools.smali.util.ChainedIterator;
+import com.android.tools.smali.util.ChainedIterable;
 import com.android.tools.smali.util.CollectionUtils;
 import com.android.tools.smali.util.ExceptionWithContext;
 import com.android.tools.smali.util.IteratorUtils;
@@ -1059,7 +1059,7 @@ public abstract class DexWriter<
             Collection<? extends MethodKey> directMethods = classSection.getSortedDirectMethods(classKey);
             Collection<? extends MethodKey> virtualMethods = classSection.getSortedVirtualMethods(classKey);
 
-            Iterable<MethodKey> methods = new ChainedIterator<MethodKey>(
+            Iterable<MethodKey> methods = new ChainedIterable<MethodKey>(
                 (Collection<MethodKey>)directMethods, (Collection<MethodKey>)virtualMethods);
 
             for (MethodKey methodKey: methods) {
@@ -1243,19 +1243,25 @@ public abstract class DexWriter<
             int codeUnitCount = 0;
             for (Instruction instruction: instructions) {
                 codeUnitCount += instruction.getCodeUnits();
-                if (instruction.getOpcode().referenceType == ReferenceType.METHOD) {
-                    ReferenceInstruction refInsn = (ReferenceInstruction)instruction;
-                    MethodReference methodRef = (MethodReference)refInsn.getReference();
-                    Opcode opcode = instruction.getOpcode();
-                    int paramCount;
-                    if (InstructionUtil.isInvokePolymorphic(opcode)) {
+                int paramCount = 0;
+                switch (instruction.getOpcode().referenceType) {
+                    case ReferenceType.METHOD: {
+                        ReferenceInstruction refInsn = (ReferenceInstruction)instruction;
+                        MethodReference methodRef = (MethodReference)refInsn.getReference();
+                        Opcode opcode = instruction.getOpcode();
+                        if (InstructionUtil.isInvokePolymorphic(opcode)) {
+                            paramCount = ((VariableRegisterInstruction)instruction).getRegisterCount();
+                        } else {
+                            paramCount = MethodUtil.getParameterRegisterCount(methodRef, InstructionUtil.isInvokeStatic(opcode));
+                        }
+                        break;
+                    }
+                    case ReferenceType.CALL_SITE:
                         paramCount = ((VariableRegisterInstruction)instruction).getRegisterCount();
-                    } else {
-                        paramCount = MethodUtil.getParameterRegisterCount(methodRef, InstructionUtil.isInvokeStatic(opcode));
-                    }
-                    if (paramCount > outParamCount) {
-                        outParamCount = paramCount;
-                    }
+                        break;
+                }
+                if (paramCount > outParamCount) {
+                    outParamCount = paramCount;
                 }
             }
 
