@@ -8,13 +8,13 @@ third_party {
   license_type: NOTICE
   last_upgrade_date {
     year: 2026
-    month: 6
-    day: 18
+    month: 8
+    day: 25
   }
   identifier {
     type: "Git"
     value: "https://github.com/google/smali"
-    version: "a4d1453dcf40517486739106aa822de4e5152cf3"
-    closest_version: "3.0.9"
+    version: "7a325fc45dc02d0e428da5b54685e5887903efca"
+    closest_version: "3.0.10"
   }
 }
